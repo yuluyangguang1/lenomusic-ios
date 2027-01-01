@@ -1,0 +1,39 @@
+name: Build unsigned IPA
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'ios/**'
+      - '.github/workflows/build-ipa.yml'
+
+jobs:
+  build:
+    runs-on: macos-15
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Show Xcode version
+        run: xcodebuild -version
+      - name: Build LenoMusic (Release, iphoneos, unsigned)
+        run: |
+          set -euo pipefail
+          xcodebuild -project ios/LenoMusic.xcodeproj -target LenoMusic -configuration Release -sdk iphoneos SYMROOT="$PWD/build" OBJROOT="$PWD/build/obj" CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" build
+      - name: Package unsigned IPA
+        run: |
+          set -euo pipefail
+          APP="build/Release-iphoneos/LenoMusic.app"
+          if [ ! -d "$APP" ]; then APP="$(find build -type d -name 'LenoMusic.app' | head -1)"; fi
+          test -d "$APP"
+          mkdir -p Payload
+          cp -R "$APP" Payload/
+          zip -qry LenoMusic-unsigned.ipa Payload
+      - name: Upload IPA artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: LenoMusic-unsigned-ipa
+          path: LenoMusic-unsigned.ipa
+          if-no-files-found: error
+          retention-days: 30
