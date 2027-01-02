@@ -10,7 +10,11 @@ on:
 
 jobs:
   build:
-    runs-on: macos-15
+   strategy:
+    fail-fast: false
+    matrix:
+     runner: [macos-15, macos-26, macos-15-intel]
+    runs-on: ${{ matrix.runner }}
     timeout-minutes: 30
     steps:
       - name: Checkout
@@ -33,7 +37,8 @@ jobs:
       - name: Upload IPA artifact
         uses: actions/upload-artifact@v4
         with:
-          name: LenoMusic-unsigned-ipa
+          name: LenoMusic-unsigned-ipa-${{ matrix.runner }}
           path: LenoMusic-unsigned.ipa
           if-no-files-found: error
           retention-days: 30
+      
